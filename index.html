@@ -3,90 +3,189 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>一千萬格領土爭霸戰 - 多人連線版</title>
+  <title>一千萬格領土爭霸戰 - 完整多人連線版</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+    input, textarea, select { user-select: text; -webkit-user-select: text; }
     body, html { width: 100%; height: 100%; overflow: hidden; background: #0f172a; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: #f8fafc; }
     #gameCanvas { display: block; width: 100vw; height: 100vh; cursor: crosshair; touch-action: none; }
 
-    /* UI Overlay */
+    /* UI Panels */
     .panel {
       position: fixed;
-      background: rgba(15, 23, 42, 0.85); backdrop-filter: blur(8px);
-      border: 1px solid rgba(255,255,255,0.15); border-radius: 10px;
-      padding: 10px 14px; font-size: 13px; z-index: 10;
-      box-shadow: 0 4px 16px rgba(0,0,0,0.4);
+      background: rgba(15, 23, 42, 0.88); backdrop-filter: blur(8px);
+      border: 1px solid rgba(255,255,255,0.16); border-radius: 10px;
+      padding: 10px 12px; font-size: 13px; z-index: 10;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.45);
     }
-    #topLeft { top: 12px; left: 12px; }
-    #topRight { top: 12px; right: 12px; max-width: 280px; }
-    #bottomLeft { bottom: 12px; left: 12px; display: flex; flex-direction: column; gap: 8px; }
-    #bottomRight { bottom: 12px; right: 12px; padding: 8px; }
+    #topLeft { top: 10px; left: 10px; max-width: 260px; }
+    #topRight { top: 10px; right: 10px; width: 250px; max-height: 55vh; overflow-y: auto; }
+    #bottomLeft { bottom: 10px; left: 10px; width: 290px; display: flex; flex-direction: column; gap: 6px; }
+    #bottomRight { bottom: 10px; right: 10px; padding: 6px; }
 
     .status-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; background: #ef4444; }
     .status-dot.online { background: #22c55e; box-shadow: 0 0 8px #22c55e; }
-    #coords { font-family: monospace; color: #94a3b8; margin-top: 4px; font-size: 12px; }
+    .muted { color: #94a3b8; font-size: 11px; margin-top: 3px; font-family: monospace; }
 
-    .nation-btn, .ctrl-btn {
-      display: inline-flex; align-items: center; gap: 6px;
-      padding: 6px 10px; margin: 4px 4px 0 0; border-radius: 6px;
-      border: 2px solid transparent; cursor: pointer; font-weight: 600; font-size: 12px;
-      color: #fff; background: rgba(255,255,255,0.1); transition: 0.15s;
+    .tab-row { display: flex; gap: 4px; margin-bottom: 8px; }
+    .tab-btn {
+      flex: 1; padding: 5px 6px; font-size: 12px; border: none; border-radius: 6px;
+      background: rgba(255,255,255,0.1); color: #cbd5e1; cursor: pointer; font-weight: 600;
     }
-    .nation-btn:hover, .ctrl-btn:hover { background: rgba(255,255,255,0.2); }
-    .nation-btn.active { border-color: #facc15; background: rgba(250, 204, 21, 0.25); }
-    .nation-btn:disabled { opacity: 0.45; cursor: not-allowed; }
-    .color-swatch { width: 12px; height: 12px; border-radius: 3px; border: 1px solid #000; }
+    .tab-btn.active { background: #3b82f6; color: #fff; }
 
-    #cooldownTimer { color: #fbbf24; font-size: 12px; margin-top: 6px; display: none; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+      padding: 6px 10px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.15);
+      cursor: pointer; font-weight: 600; font-size: 12px; color: #fff;
+      background: rgba(255,255,255,0.12); transition: 0.15s;
+    }
+    .btn:hover { background: rgba(255,255,255,0.22); }
+    .btn-primary { background: #2563eb; border-color: #3b82f6; }
+    .btn-danger { background: #dc2626; border-color: #ef4444; }
+    .btn-success { background: #16a34a; border-color: #22c55e; }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .nation-item {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 6px; margin-bottom: 4px; border-radius: 6px;
+      background: rgba(255,255,255,0.06); border: 1px solid transparent; cursor: pointer;
+    }
+    .nation-item.active { border-color: #facc15; background: rgba(250, 204, 21, 0.15); }
+    .swatch { width: 12px; height: 12px; border-radius: 3px; border: 1px solid #000; display: inline-block; margin-right: 6px; }
+
+    input[type="text"], select {
+      width: 100%; padding: 6px 8px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.2);
+      background: #0f172a; color: #fff; font-size: 12px; margin-bottom: 6px;
+    }
+    input[type="color"] { width: 38px; height: 28px; border: none; border-radius: 4px; background: none; cursor: pointer; }
+
+    /* Chat */
+    #chatMessages {
+      height: 120px; overflow-y: auto; background: rgba(0,0,0,0.35);
+      border-radius: 6px; padding: 6px; font-size: 12px; line-height: 1.4;
+      display: flex; flex-direction: column; gap: 4px;
+    }
+    .chat-row { word-break: break-word; }
+    .chat-input-row { display: flex; gap: 4px; }
+    .chat-input-row input { margin-bottom: 0; flex: 1; }
+
+    /* Diplomacy */
+    .dip-row {
+      display: flex; flex-direction: column; gap: 4px; padding: 6px;
+      margin-bottom: 5px; background: rgba(255,255,255,0.06); border-radius: 6px; font-size: 12px;
+    }
+    .dip-actions { display: flex; gap: 4px; }
+    .dip-actions .btn { padding: 3px 6px; font-size: 11px; flex: 1; }
+    .badge { padding: 1px 5px; border-radius: 4px; font-size: 10px; font-weight: bold; }
+    .badge-peace { background: #475569; }
+    .badge-ally { background: #16a34a; }
+    .badge-war { background: #dc2626; }
+
     #minimapCanvas { display: block; border-radius: 6px; border: 1px solid rgba(255,255,255,0.2); cursor: pointer; background: #0f172a; }
+    #cooldownTimer { color: #fbbf24; font-size: 11px; margin-top: 4px; display: none; }
 
-    /* Ban Overlay */
-    #banScreen {
-      position: fixed; inset: 0; background: rgba(127, 29, 29, 0.96);
-      display: none; flex-direction: column; justify-content: center; align-items: center;
-      z-index: 9999; text-align: center; padding: 20px;
+    /* Account Modal & Ban Screen */
+    .overlay {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.92); backdrop-filter: blur(6px);
+      display: flex; flex-direction: column; justify-content: center; align-items: center;
+      z-index: 9000; padding: 20px; text-align: center;
     }
-    #banScreen h1 { font-size: 36px; margin-bottom: 12px; color: #fecaca; }
-    #banScreen p { font-size: 18px; color: #fff; }
+    .modal-card {
+      background: #1e293b; border: 1px solid rgba(255,255,255,0.18);
+      border-radius: 14px; padding: 24px; width: 100%; max-width: 340px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.6);
+    }
+    #banScreen { background: rgba(127, 29, 29, 0.96); z-index: 9999; display: none; }
+    #banScreen h1 { font-size: 32px; color: #fecaca; margin-bottom: 10px; }
   </style>
 </head>
 <body>
 
   <canvas id="gameCanvas"></canvas>
 
-  <div id="topLeft" class="panel">
-    <div><span id="connDot" class="status-dot"></span><span id="connText">正在連線至雲端...</span></div>
-    <div id="coords">座標: (2000, 1250) | 縮放: 6.0x</div>
-  </div>
-
-  <div id="topRight" class="panel">
-    <div style="font-weight:bold; margin-bottom:4px;">選擇勢力</div>
-    <div id="nationButtons"></div>
-    <div id="cooldownTimer"></div>
-  </div>
-
-  <div id="bottomLeft" class="panel">
-    <div style="font-weight:bold; font-size:12px;">快速傳送首都 / 縮放</div>
-    <div id="teleportButtons"></div>
-    <div>
-      <button class="ctrl-btn" id="zoomInBtn">＋ 放大</button>
-      <button class="ctrl-btn" id="zoomOutBtn">－ 縮小</button>
+  <!-- 製作帳戶登入視窗 -->
+  <div id="accountModal" class="overlay">
+    <div class="modal-card">
+      <h2 style="margin-bottom:8px;">建立遊戲帳戶</h2>
+      <p style="font-size:12px; color:#94a3b8; margin-bottom:14px;">輸入你的專屬暱稱，即可連線參與一千萬格領土爭霸戰、自製國家、外交與世界聊天。</p>
+      <input type="text" id="usernameInput" placeholder="輸入玩家暱稱（最多 16 字）" maxlength="16" />
+      <button class="btn btn-primary" id="saveAccountBtn" style="width:100%; padding:9px;">進入遊戲</button>
     </div>
   </div>
 
-  <div id="bottomRight" class="panel">
-    <canvas id="minimapCanvas" width="160" height="100"></canvas>
-  </div>
-
-  <div id="banScreen">
+  <!-- 封鎖畫面 -->
+  <div id="banScreen" class="overlay">
     <h1>帳號已被永久封鎖</h1>
     <p id="banReason">原因：你開連點外掛</p>
+  </div>
+
+  <!-- 左上角狀態列 -->
+  <div id="topLeft" class="panel">
+    <div><span id="connDot" class="status-dot"></span><span id="connText">正在連線至雲端...</span></div>
+    <div style="margin-top:4px; font-size:12px;">玩家：<strong id="playerNameDisplay">未登入</strong></div>
+    <div id="coords" class="muted">座標: (2000, 1250) | 縮放: 6.0x</div>
+    <div style="margin-top:6px; display:flex; gap:4px;">
+      <button class="btn" id="zoomInBtn">＋</button>
+      <button class="btn" id="zoomOutBtn">－</button>
+      <button class="btn" id="myCapBtn">回首都</button>
+    </div>
+  </div>
+
+  <!-- 右上角多功能面板（國家 / 自製國家 / 外交） -->
+  <div id="topRight" class="panel">
+    <div class="tab-row">
+      <button class="tab-btn active" data-tab="nations">國家</button>
+      <button class="tab-btn" data-tab="create">自製國家</button>
+      <button class="tab-btn" data-tab="diplomacy">外交</button>
+    </div>
+
+    <div id="tab-nations">
+      <div id="nationList"></div>
+      <div id="cooldownTimer"></div>
+    </div>
+
+    <div id="tab-create" style="display:none;">
+      <div style="font-size:11px; color:#94a3b8; margin-bottom:6px;">以目前畫面中心座標作為你的新首都（自動建立 7×7 領土）：</div>
+      <input type="text" id="newNationName" placeholder="輸入國家名稱（如：星辰帝國）" maxlength="12" />
+      <div style="display:flex; align-items:center; gap:8px; margin-bottom:8px;">
+        <span style="font-size:12px;">國家代表色：</span>
+        <input type="color" id="newNationColor" value="#a855f7" />
+      </div>
+      <button class="btn btn-primary" id="createNationBtn" style="width:100%;">建立自製國家</button>
+      <div id="createMsg" style="font-size:11px; color:#fbbf24; margin-top:5px;"></div>
+    </div>
+
+    <div id="tab-diplomacy" style="display:none;">
+      <div style="font-size:11px; color:#94a3b8; margin-bottom:6px;">設定你所屬國家對其他國家的外交關係：</div>
+      <div id="diplomacyList"></div>
+    </div>
+  </div>
+
+  <!-- 左下角即時聊天室 -->
+  <div id="bottomLeft" class="panel">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <strong style="font-size:12px;">世界聊天室</strong>
+      <button class="btn" id="toggleChatBtn" style="padding:2px 6px; font-size:11px;">收合</button>
+    </div>
+    <div id="chatBody">
+      <div id="chatMessages"></div>
+      <div class="chat-input-row" style="margin-top:6px;">
+        <input type="text" id="chatInput" placeholder="輸入訊息..." maxlength="100" />
+        <button class="btn btn-primary" id="sendChatBtn">發送</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 右下角小地圖 -->
+  <div id="bottomRight" class="panel">
+    <canvas id="minimapCanvas" width="150" height="94"></canvas>
   </div>
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
     import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-    import { getFirestore, doc, setDoc, getDoc, collection, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+    import { getFirestore, doc, setDoc, getDoc, addDoc, collection, onSnapshot, query, orderBy, limit, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyCXoo0AAZGLdbh46-XDUeg3yCGMhuS-xeg",
@@ -102,42 +201,56 @@
     const auth = getAuth(app);
     const db = getFirestore(app);
 
-    const MAP_W = 4000;
-    const MAP_H = 2500;
+    const MAP_W = 4000, MAP_H = 2500;
     const mapData = new Uint16Array(MAP_W * MAP_H);
 
-    const NATIONS = [
-      { id: 0, name: "中立", color: "#1e293b" },
-      { id: 1, name: "赤焰帝國", color: "#ef4444", capX: 1200, capY: 900 },
-      { id: 2, name: "蒼藍聯邦", color: "#3b82f6", capX: 2800, capY: 900 },
-      { id: 3, name: "翡翠王國", color: "#10b981", capX: 2000, capY: 1700 },
-      { id: 4, name: "黃金同盟", color: "#eab308", capX: 2000, capY: 700 }
-    ];
+    // 預設國家（後續可由雲端 nations 集合動態新增自製國家）
+    let nations = {
+      1: { id: 1, name: "赤焰帝國", color: "#ef4444", capX: 1200, capY: 900 },
+      2: { id: 2, name: "蒼藍聯邦", color: "#3b82f6", capX: 2800, capY: 900 },
+      3: { id: 3, name: "翡翠王國", color: "#10b981", capX: 2000, capY: 1700 },
+      4: { id: 4, name: "黃金同盟", color: "#eab308", capX: 2000, capY: 700 }
+    };
+    let diplomacy = {}; // key: "min_max", val: "peace" | "ally" | "war"
 
-    NATIONS.forEach(n => {
-      if (n.id === 0) return;
+    function initCapitalTerritory(n) {
       for (let dy = -3; dy <= 3; dy++) {
         for (let dx = -3; dx <= 3; dx++) {
           const x = n.capX + dx, y = n.capY + dy;
           if (x >= 0 && x < MAP_W && y >= 0 && y < MAP_H) {
-            mapData[y * MAP_W + x] = n.id;
+            if (mapData[y * MAP_W + x] === 0) mapData[y * MAP_W + x] = n.id;
           }
         }
       }
-    });
+    }
+    Object.values(nations).forEach(initCapitalTerritory);
 
     let currentUser = null;
-    let selectedNation = 1;
+    let playerName = localStorage.getItem("playerName") || "";
+    let selectedNation = Number(localStorage.getItem("selectedNation") || 1);
     let lastSwitchTime = Number(localStorage.getItem("lastNationSwitch") || 0);
     const COOLDOWN_MS = 60 * 60 * 1000;
     let clickTimestamps = [];
     const BAN_LIMIT = 1000;
 
+    // UI Tabs
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        const tab = btn.dataset.tab;
+        ["nations", "create", "diplomacy"].forEach(t => {
+          document.getElementById(`tab-${t}`).style.display = (t === tab) ? "block" : "none";
+        });
+        if (tab === "diplomacy") renderDiplomacy();
+      };
+    });
+
+    // Canvas & Minimap
     const canvas = document.getElementById("gameCanvas");
     const ctx = canvas.getContext("2d", { alpha: false });
     const miniCanvas = document.getElementById("minimapCanvas");
     const miniCtx = miniCanvas.getContext("2d");
-
     let camX = 2000, camY = 1250, zoom = 6;
     let isDragging = false, lastMX = 0, lastMY = 0, movedDist = 0;
 
@@ -152,24 +265,17 @@
       const mw = miniCanvas.width, mh = miniCanvas.height;
       miniCtx.fillStyle = "#0f172a";
       miniCtx.fillRect(0, 0, mw, mh);
-
-      NATIONS.forEach(n => {
-        if (n.id === 0) return;
+      Object.values(nations).forEach(n => {
         miniCtx.fillStyle = n.color;
-        const mx = (n.capX / MAP_W) * mw;
-        const my = (n.capY / MAP_H) * mh;
         miniCtx.beginPath();
-        miniCtx.arc(mx, my, 4, 0, Math.PI * 2);
+        miniCtx.arc((n.capX / MAP_W) * mw, (n.capY / MAP_H) * mh, 3.5, 0, Math.PI * 2);
         miniCtx.fill();
       });
-
       const vw = (canvas.width / zoom) * (mw / MAP_W);
       const vh = (canvas.height / zoom) * (mh / MAP_H);
-      const vx = (camX / MAP_W) * mw - vw / 2;
-      const vy = (camY / MAP_H) * mh - vh / 2;
       miniCtx.strokeStyle = "#facc15";
       miniCtx.lineWidth = 1.5;
-      miniCtx.strokeRect(vx, vy, Math.max(4, vw), Math.max(4, vh));
+      miniCtx.strokeRect((camX / MAP_W) * mw - vw / 2, (camY / MAP_H) * mh - vh / 2, Math.max(4, vw), Math.max(4, vh));
     }
 
     function render() {
@@ -188,204 +294,11 @@
         const rowOffset = y * MAP_W;
         for (let x = startX; x <= endX; x++) {
           const nid = mapData[rowOffset + x];
-          if (nid === 0) continue;
+          if (nid === 0 || !nations[nid]) continue;
           const sx = Math.floor((x - camX) * tileSize + w / 2);
-          ctx.fillStyle = NATIONS[nid].color;
+          ctx.fillStyle = nations[nid].color;
           ctx.fillRect(sx, sy, Math.ceil(tileSize), Math.ceil(tileSize));
 
           if (tileSize >= 4) {
             ctx.fillStyle = "#000000";
-            if (x > 0 && mapData[rowOffset + x - 1] !== nid) ctx.fillRect(sx, sy, 1, Math.ceil(tileSize));
-            if (x < MAP_W - 1 && mapData[rowOffset + x + 1] !== nid) ctx.fillRect(sx + Math.ceil(tileSize) - 1, sy, 1, Math.ceil(tileSize));
-            if (y > 0 && mapData[rowOffset - MAP_W + x] !== nid) ctx.fillRect(sx, sy, Math.ceil(tileSize), 1);
-            if (y < MAP_H - 1 && mapData[rowOffset + MAP_W + x] !== nid) ctx.fillRect(sx, sy + Math.ceil(tileSize) - 1, Math.ceil(tileSize), 1);
-          }
-        }
-      }
-
-      ctx.font = "bold 13px sans-serif";
-      ctx.textAlign = "center";
-      NATIONS.forEach(n => {
-        if (n.id === 0) return;
-        if (mapData[n.capY * MAP_W + n.capX] !== n.id) return;
-        const sx = (n.capX - camX) * tileSize + w / 2;
-        const sy = (n.capY - camY) * tileSize + h / 2;
-        if (sx < -100 || sx > w + 100 || sy < -50 || sy > h + 50) return;
-        ctx.fillStyle = "rgba(0,0,0,0.75)";
-        ctx.fillRect(sx - 42, sy - 26, 84, 20);
-        ctx.fillStyle = "#fff";
-        ctx.fillText(`👑 ${n.name}`, sx, sy - 11);
-      });
-
-      document.getElementById("coords").textContent = `座標: (${Math.round(camX)}, ${Math.round(camY)}) | 縮放: ${zoom.toFixed(1)}x`;
-      renderMinimap();
-    }
-
-    async function checkAntiCheat() {
-      const now = Date.now();
-      clickTimestamps.push(now);
-      clickTimestamps = clickTimestamps.filter(t => now - t <= 10000);
-      if (clickTimestamps.length >= BAN_LIMIT) {
-        await banUser("你開連點外掛");
-        return true;
-      }
-      return false;
-    }
-
-    async function banUser(reason) {
-      document.getElementById("banReason").textContent = `原因：${reason}`;
-      document.getElementById("banScreen").style.display = "flex";
-      localStorage.setItem("bannedReason", reason);
-      if (currentUser) {
-        try {
-          await setDoc(doc(db, "bans", currentUser.uid), { reason, bannedAt: serverTimestamp() });
-        } catch (e) {}
-      }
-    }
-
-    async function claimTile(tx, ty) {
-      if (tx < 0 || tx >= MAP_W || ty < 0 || ty >= MAP_H) return;
-      if (await checkAntiCheat()) return;
-      const idx = ty * MAP_W + tx;
-      if (mapData[idx] === selectedNation) return;
-
-      mapData[idx] = selectedNation;
-      render();
-
-      if (currentUser) {
-        try {
-          await setDoc(doc(db, "tiles", `${tx}_${ty}`), {
-            x: tx, y: ty, nation: selectedNation, uid: currentUser.uid, updatedAt: serverTimestamp()
-          });
-        } catch (e) {
-          console.error("寫入雲端失敗:", e);
-        }
-      }
-    }
-
-    canvas.addEventListener("pointerdown", e => {
-      isDragging = true; movedDist = 0; lastMX = e.clientX; lastMY = e.clientY;
-    });
-    window.addEventListener("pointermove", e => {
-      if (!isDragging) return;
-      const dx = e.clientX - lastMX, dy = e.clientY - lastMY;
-      movedDist += Math.hypot(dx, dy);
-      camX = Math.max(0, Math.min(MAP_W, camX - dx / zoom));
-      camY = Math.max(0, Math.min(MAP_H, camY - dy / zoom));
-      lastMX = e.clientX; lastMY = e.clientY;
-      render();
-    });
-    window.addEventListener("pointerup", e => {
-      if (!isDragging) return;
-      isDragging = false;
-      if (movedDist < 6) {
-        const tx = Math.floor((e.clientX - canvas.width / 2) / zoom + camX);
-        const ty = Math.floor((e.clientY - canvas.height / 2) / zoom + camY);
-        claimTile(tx, ty);
-      }
-    });
-    canvas.addEventListener("wheel", e => {
-      e.preventDefault();
-      zoom = Math.max(0.4, Math.min(30, zoom * (e.deltaY < 0 ? 1.15 : 0.87)));
-      render();
-    }, { passive: false });
-
-    function teleportTo(e) {
-      const rect = miniCanvas.getBoundingClientRect();
-      const x = Math.max(0, Math.min(rect.width, e.clientX - rect.left));
-      const y = Math.max(0, Math.min(rect.height, e.clientY - rect.top));
-      camX = (x / rect.width) * MAP_W;
-      camY = (y / rect.height) * MAP_H;
-      render();
-    }
-    miniCanvas.addEventListener("pointerdown", teleportTo);
-
-    document.getElementById("zoomInBtn").onclick = () => { zoom = Math.min(30, zoom * 1.3); render(); };
-    document.getElementById("zoomOutBtn").onclick = () => { zoom = Math.max(0.4, zoom * 0.75); render(); };
-
-    const tpBox = document.getElementById("teleportButtons");
-    NATIONS.filter(n => n.id > 0).forEach(n => {
-      const btn = document.createElement("button");
-      btn.className = "ctrl-btn";
-      btn.innerHTML = `<span class="color-swatch" style="background:${n.color}"></span>${n.name.slice(0,2)}`;
-      btn.onclick = () => { camX = n.capX; camY = n.capY; zoom = 8; render(); };
-      tpBox.appendChild(btn);
-    });
-
-    function updateNationUI() {
-      const box = document.getElementById("nationButtons");
-      const timer = document.getElementById("cooldownTimer");
-      const now = Date.now();
-      const remain = Math.max(0, COOLDOWN_MS - (now - lastSwitchTime));
-      const inCooldown = lastSwitchTime > 0 && remain > 0;
-
-      box.innerHTML = "";
-      NATIONS.filter(n => n.id > 0).forEach(n => {
-        const btn = document.createElement("button");
-        btn.className = "nation-btn" + (selectedNation === n.id ? " active" : "");
-        btn.disabled = inCooldown && selectedNation !== n.id;
-        btn.innerHTML = `<span class="color-swatch" style="background:${n.color}"></span>${n.name}`;
-        btn.onclick = () => {
-          if (selectedNation === n.id || inCooldown) return;
-          selectedNation = n.id;
-          lastSwitchTime = Date.now();
-          localStorage.setItem("lastNationSwitch", String(lastSwitchTime));
-          updateNationUI();
-        };
-        box.appendChild(btn);
-      });
-
-      if (inCooldown) {
-        const mins = Math.floor(remain / 60000);
-        const secs = Math.floor((remain % 60000) / 1000);
-        timer.style.display = "block";
-        timer.textContent = `切換冷卻中：${mins} 分 ${secs} 秒`;
-      } else {
-        timer.style.display = "none";
-      }
-    }
-    setInterval(updateNationUI, 1000);
-
-    async function initCloud() {
-      const localBan = localStorage.getItem("bannedReason");
-      if (localBan) { banUser(localBan); return; }
-
-      try {
-        await signInAnonymously(auth);
-      } catch (err) {
-        document.getElementById("connText").textContent = "雲端連線失敗（單機模式）";
-        console.error(err);
-      }
-
-      onAuthStateChanged(auth, async user => {
-        if (!user) return;
-        currentUser = user;
-        document.getElementById("connDot").classList.add("online");
-        document.getElementById("connText").textContent = `雲端已連線 (${user.uid.slice(0, 6)})`;
-
-        const banDoc = await getDoc(doc(db, "bans", user.uid));
-        if (banDoc.exists()) {
-          banUser(banDoc.data().reason || "你開連點外掛");
-          return;
-        }
-
-        onSnapshot(collection(db, "tiles"), snapshot => {
-          snapshot.docChanges().forEach(change => {
-            if (change.type === "added" || change.type === "modified") {
-              const d = change.doc.data();
-              if (d.x >= 0 && d.x < MAP_W && d.y >= 0 && d.y < MAP_H) {
-                mapData[d.y * MAP_W + d.x] = d.nation;
-              }
-            }
-          });
-          render();
-        });
-      });
-    }
-
-    updateNationUI();
-    resize();
-    initCloud();
-  </script>
-</body>
-</html>
+            if (x > 0 && mapData[rowOffset + x - 1] !== nid) ctx.fillRect(sx, sy, 1, Math.ceil(tileSize
