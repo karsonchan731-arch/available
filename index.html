@@ -50,7 +50,7 @@
         }
     </style>
 </head>
-<body class="h-screen w-screen flex flex-col bg-slate-950 text-slate-100 overflow-hidden">
+<body class="h-screen h-[100dvh] w-screen flex flex-col bg-slate-950 text-slate-100 overflow-hidden">
 
     <!-- 頂部導覽列 -->
     <header class="h-12 shrink-0 bg-slate-900/95 border-b border-slate-700/70 px-3 flex items-center justify-between gap-2 z-30">
@@ -265,8 +265,8 @@
     </div>
 
     <!-- 帳號密碼登入 / 註冊遮罩 -->
-    <div id="auth-modal" class="fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-4">
-        <div class="w-full max-w-sm bg-slate-900 border border-slate-700/80 rounded-3xl p-6 shadow-2xl space-y-5">
+    <div id="auth-modal" class="fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+        <div class="w-full max-w-sm bg-slate-900 border border-slate-700/80 rounded-3xl p-5 sm:p-6 shadow-2xl space-y-4 my-auto max-h-[95dvh] overflow-y-auto">
             <div class="text-center space-y-1.5">
                 <div class="w-12 h-12 mx-auto rounded-2xl bg-gradient-to-br from-sky-400 to-indigo-500 flex items-center justify-center font-extrabold text-slate-950 text-lg shadow-lg">100K</div>
                 <h2 class="text-xl font-extrabold text-white">十萬格領土爭霸戰</h2>
@@ -1159,10 +1159,12 @@
                 authTabLogin.className = 'py-2 rounded-xl text-xs font-bold bg-sky-500 text-slate-950 transition cursor-pointer';
                 authTabRegister.className = 'py-2 rounded-xl text-xs font-bold text-slate-400 hover:text-white transition cursor-pointer';
                 authSubmitBtn.textContent = '登入並進入戰場';
+                authSubmitBtn.className = 'w-full bg-gradient-to-r from-sky-500 to-indigo-500 hover:from-sky-400 hover:to-indigo-400 disabled:opacity-60 disabled:cursor-not-allowed text-white font-extrabold text-sm py-2.5 rounded-xl shadow-lg transition cursor-pointer';
             } else {
                 authTabRegister.className = 'py-2 rounded-xl text-xs font-bold bg-emerald-500 text-slate-950 transition cursor-pointer';
                 authTabLogin.className = 'py-2 rounded-xl text-xs font-bold text-slate-400 hover:text-white transition cursor-pointer';
                 authSubmitBtn.textContent = '註冊帳號並開始遊戲';
+                authSubmitBtn.className = 'w-full bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 disabled:opacity-60 disabled:cursor-not-allowed text-slate-950 font-extrabold text-sm py-2.5 rounded-xl shadow-lg transition cursor-pointer';
             }
         }
 
@@ -1184,18 +1186,4 @@
                 authStatus.className = 'text-xs font-bold text-emerald-300 bg-emerald-500/15 border border-emerald-400/40 rounded-xl px-3 py-2 flex items-center gap-2';
                 authStatus.innerHTML = `<span>✓</span><span>${escapeHTML(msg)}</span>`;
             } else {
-                authStatus.className = 'text-xs font-bold text-sky-300 bg-sky-500/10 border border-sky-400/30 rounded-xl px-3 py-2 flex items-center gap-2';
-                authStatus.innerHTML = `<span class="w-3 h-3 rounded-full border-2 border-sky-400 border-t-transparent animate-spin shrink-0"></span><span>${escapeHTML(msg)}</span>`;
-            }
-            authStatus.classList.remove('hidden');
-        }
-
-        function updateMyIdentityUI() {
-            if (!loggedInUsername) {
-                userIdentityEl.classList.add('hidden');
-                userIdentityEl.classList.remove('flex');
-                logoutBtn.classList.add('hidden');
-                return;
-            }
-            userIdentityEl.classList.remove('hidden');
-           
+                authStatus.className = 'text-xs font-bold text-sky-300 bg-sky-500/10 border border-sky-400/30 rounded-xl px-3 py-2 f
